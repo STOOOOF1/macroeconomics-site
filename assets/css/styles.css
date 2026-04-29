@@ -568,6 +568,33 @@ th {
   color: var(--muted);
 }
 
+.footer-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.footer-sep {
+  color: var(--line);
+  user-select: none;
+}
+
+.footer-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.2s;
+}
+
+.footer-link:hover {
+  opacity: 0.8;
+}
+
 .flow-diagram {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

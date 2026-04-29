@@ -49,6 +49,11 @@ window.addEventListener("DOMContentLoaded", () => {
           <p class="muted">فصول متعددة الصفحات، سلايدات Reveal.js، اختبارات محلية، ولوحة دكتور محمية برقم PIN في localStorage.</p>
         </div>
       </div>
+      <div class="footer-copy">
+        <span>© ${new Date().getFullYear()} — تأليف المقرر: <strong>د. السيد السعيد صقر</strong></span>
+        <span class="footer-sep">|</span>
+        <span>تصميم وبرمجة الموقع: <a class="footer-link" href="https://zarraqai.com" target="_blank" rel="noopener noreferrer">مصطفى عبدالقادر الزراق</a></span>
+      </div>
     </footer>
   `;
 
