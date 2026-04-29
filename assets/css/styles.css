@@ -73,8 +73,8 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 22px;
+  gap: 16px;
+  padding: 14px 20px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(6, 15, 28, 0.72);
@@ -83,17 +83,20 @@ canvas {
   position: sticky;
   top: 18px;
   z-index: 20;
+  flex-wrap: wrap;
 }
 
 .brand-block {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
 }
 
 .brand-seal {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
   border-radius: 18px;
   display: grid;
   place-items: center;
@@ -105,7 +108,7 @@ canvas {
 .brand-title {
   margin: 0;
   font-family: "Aref Ruqaa Ink", serif;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.3rem, 2.5vw, 2rem);
   line-height: 1.1;
   color: #fff5dd;
 }
@@ -119,7 +122,7 @@ canvas {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .chip,
@@ -128,12 +131,13 @@ canvas {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 14px;
+  padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .nav-link:hover,
@@ -164,11 +168,6 @@ canvas {
   overflow: hidden;
 }
 
-.hero::after {
-  content: "";
-  position: absolute;
-}
-
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -192,7 +191,7 @@ canvas {
 }
 
 .hero-title {
-  font-size: clamp(2.3rem, 5vw, 4.3rem);
+  font-size: clamp(2rem, 5vw, 4.3rem);
   color: #fff5dd;
 }
 
@@ -201,10 +200,10 @@ canvas {
   max-width: 62ch;
 }
 
+/* Grid defaults for layout groups */
 .hero-metrics,
 .stat-grid,
 .topic-actions,
-.button-row,
 .form-row,
 .chapter-grid,
 .topics-grid,
@@ -213,6 +212,14 @@ canvas {
 .summary-grid {
   display: grid;
   gap: 16px;
+}
+
+/* button-row uses flex so buttons wrap naturally on small screens */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
 
 .hero-metrics,
@@ -225,6 +232,14 @@ canvas {
 .topics-grid,
 .cards-grid {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.settings-grid {
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+
+.form-row {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
 .metric,
@@ -264,6 +279,7 @@ canvas {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 
 .button,
@@ -282,12 +298,13 @@ button[type="submit"],
   cursor: pointer;
   border: 0;
   border-radius: 999px;
-  padding: 12px 18px;
+  padding: 11px 18px;
   transition: 0.25s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  white-space: nowrap;
 }
 
 .button,
@@ -473,7 +490,7 @@ textarea {
 }
 
 textarea {
-  min-height: 110px;
+  min-height: 100px;
   resize: vertical;
 }
 
@@ -488,17 +505,18 @@ label {
   overflow-x: auto;
   border-radius: var(--radius-lg);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 720px;
+  min-width: 600px;
 }
 
 th,
 td {
-  padding: 14px 16px;
+  padding: 13px 15px;
   text-align: right;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -517,7 +535,7 @@ th {
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 20px;
 }
 
@@ -571,6 +589,8 @@ th {
   color: #ffeac1;
 }
 
+/* ═══════════════ Reveal.js Slides ═══════════════ */
+
 .slides-body {
   background: #06101d;
 }
@@ -583,16 +603,28 @@ th {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+/* Container that Reveal.js fills */
+.reveal-shell {
+  height: 560px;
+  overflow: hidden;
+  position: relative;
 }
 
 .reveal {
   font-family: "Readex Pro", sans-serif;
+  height: 100%;
+  width: 100%;
 }
 
+/* RTL text direction for all slide content */
 .reveal .slides section {
   text-align: right;
+  direction: rtl;
 }
 
 .reveal h1,
@@ -600,6 +632,14 @@ th {
 .reveal h3 {
   font-family: "Aref Ruqaa Ink", serif;
   color: #fff1d2;
+  text-align: right;
+}
+
+.reveal ul,
+.reveal ol {
+  text-align: right;
+  margin-right: 1.2em;
+  margin-left: 0;
 }
 
 .reveal .slide-card {
@@ -607,7 +647,28 @@ th {
   border-radius: 28px;
   background: rgba(9, 19, 34, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  direction: rtl;
 }
+
+/* Reveal navigation controls — keep them visible over dark background */
+.reveal .controls {
+  color: var(--accent);
+}
+
+.reveal .progress {
+  color: var(--accent);
+  height: 4px;
+}
+
+/* ═══════════════ Custom topic expand area ═══════════════ */
+
+.custom-topic-expand {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* ═══════════════ Utilities ═══════════════ */
 
 .empty-state {
   padding: 20px;
@@ -615,6 +676,7 @@ th {
   background: rgba(255, 255, 255, 0.04);
   border: 1px dashed rgba(255, 255, 255, 0.16);
   color: var(--muted);
+  line-height: 1.7;
 }
 
 .hidden {
@@ -629,6 +691,8 @@ th {
   color: var(--danger);
 }
 
+/* ═══════════════ Responsive — Tablet ═══════════════ */
+
 @media (max-width: 920px) {
   .hero,
   .topic-layout {
@@ -636,26 +700,135 @@ th {
   }
 
   .site-header {
-    border-radius: 30px;
-    align-items: start;
-    flex-direction: column;
+    border-radius: 24px;
+    top: 10px;
+    padding: 12px 16px;
+  }
+
+  .header-links {
+    width: 100%;
+  }
+
+  .reveal-shell {
+    height: 460px;
   }
 }
 
+/* ═══════════════ Responsive — Mobile ═══════════════ */
+
 @media (max-width: 640px) {
   .site-shell {
-    width: min(100% - 20px, 1180px);
-    padding-top: 18px;
+    width: calc(100% - 16px);
+    padding-top: 14px;
+    padding-bottom: 40px;
   }
 
   .hero-title {
-    font-size: 2.3rem;
+    font-size: 1.9rem;
+  }
+
+  .section-title {
+    font-size: 1.6rem;
   }
 
   .tabs,
   .header-links,
   .meta-line,
   .tag-list {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .chip,
+  .nav-link,
+  .tag {
+    font-size: 0.82rem;
+    padding: 6px 11px;
+  }
+
+  .button,
+  .button-secondary,
+  .button-ghost,
+  button[type="submit"],
+  .submit-button {
+    font-size: 0.88rem;
+    padding: 10px 14px;
+  }
+
+  .chapter-grid,
+  .topics-grid,
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 20px;
+  }
+
+  .content-section {
+    padding: 16px;
+  }
+
+  .card,
+  .panel {
+    padding: 16px;
+  }
+
+  .metric-value,
+  .stat-value {
+    font-size: 1.8rem;
+  }
+
+  .reveal-shell {
+    height: 380px;
+  }
+
+  .reveal .slide-card {
+    padding: 18px;
+  }
+
+  /* Doctor panel tables scroll horizontally */
+  .table-wrap {
+    border-radius: 16px;
+  }
+
+  table {
+    min-width: 480px;
+    font-size: 0.88rem;
+  }
+
+  th,
+  td {
+    padding: 10px 11px;
+  }
+
+  /* Settings grid goes to 1 column */
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+}
+
+/* ═══════════════ Responsive — Very small (< 400 px) ═══════════════ */
+
+@media (max-width: 400px) {
+  .brand-title {
+    font-size: 1.15rem;
+  }
+
+  .brand-seal {
+    width: 38px;
+    height: 38px;
+    font-size: 1.1rem;
+  }
+
+  .hero-title {
+    font-size: 1.5rem;
+  }
+
+  .reveal-shell {
+    height: 300px;
   }
 }

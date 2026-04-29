@@ -5,7 +5,9 @@ window.MacroStorage = (() => {
     STUDENTS: "macro.students",
     SCHEDULES: "macro.schedules",
     ACTIVE_STUDENT: "macro.activeStudent",
-    DOCTOR_PIN: "macro.doctorPin"
+    DOCTOR_PIN: "macro.doctorPin",
+    CUSTOM_TOPICS: "macro.customTopics",
+    CUSTOM_QUIZZES: "macro.customQuizzes"
   };
 
   const SESSION_KEY = "macro.doctorSession";
@@ -111,6 +113,60 @@ window.MacroStorage = (() => {
 
   const isDoctorUnlocked = () => sessionStorage.getItem(SESSION_KEY) === "true";
 
+  /* ─────────────────── Custom Topics ─────────────────── */
+
+  const getCustomTopics = () => safeRead(STORAGE_KEYS.CUSTOM_TOPICS, []);
+
+  const saveCustomTopic = (chapterId, topic) => {
+    const topics = getCustomTopics();
+    const nextTopic = {
+      ...topic,
+      id: topic.id || crypto.randomUUID(),
+      chapterId,
+      isCustom: true,
+      slug: topic.slug || ("custom-" + Date.now())
+    };
+    const index = topics.findIndex((t) => t.id === nextTopic.id);
+    if (index >= 0) {
+      topics[index] = nextTopic;
+    } else {
+      topics.push(nextTopic);
+    }
+    safeWrite(STORAGE_KEYS.CUSTOM_TOPICS, topics);
+    return nextTopic;
+  };
+
+  const deleteCustomTopic = (topicId) => {
+    const topics = getCustomTopics().filter((t) => t.id !== topicId);
+    safeWrite(STORAGE_KEYS.CUSTOM_TOPICS, topics);
+    return topics;
+  };
+
+  /* ─────────────────── Custom Quiz Items ─────────────────── */
+
+  const getCustomQuizItems = () => safeRead(STORAGE_KEYS.CUSTOM_QUIZZES, []);
+
+  const saveCustomQuizItem = (chapterId, question) => {
+    const items = getCustomQuizItems();
+    const nextItem = { ...question, id: question.id || crypto.randomUUID(), chapterId };
+    const index = items.findIndex((q) => q.id === nextItem.id);
+    if (index >= 0) {
+      items[index] = nextItem;
+    } else {
+      items.push(nextItem);
+    }
+    safeWrite(STORAGE_KEYS.CUSTOM_QUIZZES, items);
+    return nextItem;
+  };
+
+  const deleteCustomQuizItem = (itemId) => {
+    const items = getCustomQuizItems().filter((q) => q.id !== itemId);
+    safeWrite(STORAGE_KEYS.CUSTOM_QUIZZES, items);
+    return items;
+  };
+
+  /* ─────────────────── Bulk operations ─────────────────── */
+
   const clearAll = () => {
     Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
     sessionStorage.removeItem(SESSION_KEY);
@@ -122,28 +178,20 @@ window.MacroStorage = (() => {
     students: getStudents(),
     schedules: getSchedules(),
     activeStudent: getActiveStudent(),
-    doctorPin: getDoctorPin()
+    doctorPin: getDoctorPin(),
+    customTopics: getCustomTopics(),
+    customQuizItems: getCustomQuizItems()
   });
 
   const importAll = (payload) => {
-    if (payload.progress) {
-      safeWrite(STORAGE_KEYS.PROGRESS, payload.progress);
-    }
-    if (payload.quizResults) {
-      safeWrite(STORAGE_KEYS.QUIZ_RESULTS, payload.quizResults);
-    }
-    if (payload.students) {
-      safeWrite(STORAGE_KEYS.STUDENTS, payload.students);
-    }
-    if (payload.schedules) {
-      safeWrite(STORAGE_KEYS.SCHEDULES, payload.schedules);
-    }
-    if (payload.activeStudent) {
-      safeWrite(STORAGE_KEYS.ACTIVE_STUDENT, payload.activeStudent);
-    }
-    if (payload.doctorPin) {
-      localStorage.setItem(STORAGE_KEYS.DOCTOR_PIN, payload.doctorPin);
-    }
+    if (payload.progress) safeWrite(STORAGE_KEYS.PROGRESS, payload.progress);
+    if (payload.quizResults) safeWrite(STORAGE_KEYS.QUIZ_RESULTS, payload.quizResults);
+    if (payload.students) safeWrite(STORAGE_KEYS.STUDENTS, payload.students);
+    if (payload.schedules) safeWrite(STORAGE_KEYS.SCHEDULES, payload.schedules);
+    if (payload.activeStudent) safeWrite(STORAGE_KEYS.ACTIVE_STUDENT, payload.activeStudent);
+    if (payload.doctorPin) localStorage.setItem(STORAGE_KEYS.DOCTOR_PIN, payload.doctorPin);
+    if (payload.customTopics) safeWrite(STORAGE_KEYS.CUSTOM_TOPICS, payload.customTopics);
+    if (payload.customQuizItems) safeWrite(STORAGE_KEYS.CUSTOM_QUIZZES, payload.customQuizItems);
   };
 
   return {
@@ -164,6 +212,12 @@ window.MacroStorage = (() => {
     setDoctorPin,
     setDoctorSession,
     isDoctorUnlocked,
+    getCustomTopics,
+    saveCustomTopic,
+    deleteCustomTopic,
+    getCustomQuizItems,
+    saveCustomQuizItem,
+    deleteCustomQuizItem,
     clearAll,
     exportAll,
     importAll

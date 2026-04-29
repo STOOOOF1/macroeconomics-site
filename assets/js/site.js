@@ -5,7 +5,16 @@ window.addEventListener("DOMContentLoaded", () => {
   const topicId = document.body.dataset.topic;
 
   const link = (path) => `${base}${path}`;
-  const { $, getChapterById, getTopic, getProgressMeta, getChapterProgress, studentLabel } = window.MacroUtils;
+  const {
+    $,
+    $$,
+    getChapterById,
+    getTopic,
+    getProgressMeta,
+    getChapterProgress,
+    studentLabel,
+    getMergedTopicsForChapter
+  } = window.MacroUtils;
 
   const renderHeader = (activeLabel = "") => {
     const student = window.MacroStorage.getActiveStudent();
@@ -22,7 +31,7 @@ window.addEventListener("DOMContentLoaded", () => {
           <a class="nav-link" href="${link("index.html")}">الرئيسية</a>
           <a class="nav-link" href="${link("doctor/index.html")}">لوحة الدكتور</a>
           <span class="chip">${activeLabel || "تصفح المقرر"}</span>
-          <span class="chip">الطالب النشط: ${studentLabel(student)}</span>
+          <span class="chip">الطالب: ${studentLabel(student)}</span>
         </nav>
       </header>
     `;
@@ -127,16 +136,50 @@ window.addEventListener("DOMContentLoaded", () => {
     `;
   };
 
+  /* Renders an inline-expandable card for custom (doctor-added) topics */
+  const renderCustomTopicCard = (topic, index) => `
+    <article class="card topic-card">
+      <div class="meta-line">
+        <span class="chip">الموضوع ${index + 1}</span>
+        <span class="chip" style="background:var(--accent-soft);color:var(--accent);border-color:rgba(77,214,194,0.3)">مُضاف</span>
+      </div>
+      <h3 class="topic-card-title">${topic.title}</h3>
+      <p class="muted">${topic.summary || ""}</p>
+      <div class="tag-list">
+        ${(topic.keyTerms || []).slice(0, 4).map((term) => `<span class="tag">${term}</span>`).join("")}
+      </div>
+      <div class="button-row">
+        <button class="button" data-toggle-topic="${topic.id}">قراءة الموضوع ▼</button>
+      </div>
+      <div class="hidden custom-topic-expand" id="cte-${topic.id}">
+        ${(topic.sections || []).map((sec) => `
+          <div class="content-section" style="margin-top:12px">
+            <h4>${sec.heading}</h4>
+            ${(sec.paragraphs || []).map((p) => `<p>${p}</p>`).join("")}
+          </div>
+        `).join("")}
+        ${(topic.takeaways || []).length ? `
+          <div class="content-section" style="margin-top:12px">
+            <h4>أفكار ختامية</h4>
+            <ul>${(topic.takeaways || []).map((t) => `<li>${t}</li>`).join("")}</ul>
+          </div>
+        ` : ""}
+      </div>
+    </article>
+  `;
+
   const renderChapter = () => {
     const chapter = getChapterById(chapterId);
+    const allTopics = getMergedTopicsForChapter(chapterId);
     const progress = getChapterProgress(chapter.id);
     const mount = $("#app");
+
     mount.innerHTML = `
       ${renderHeader(chapter.title)}
       <section class="chapter-hero card">
         <div class="meta-line">
           <span class="eyebrow">الفصل ${chapter.number}</span>
-          <span class="chip">${chapter.topics.length} موضوعات</span>
+          <span class="chip">${allTopics.length} موضوعات</span>
         </div>
         <h2 class="chapter-title">${chapter.title}</h2>
         <p class="hero-copy">${chapter.description}</p>
@@ -162,32 +205,47 @@ window.addEventListener("DOMContentLoaded", () => {
         <div class="section-head">
           <div>
             <h2 class="section-title">موضوعات الفصل</h2>
-            <p class="muted">كل موضوع صفحة مستقلة مع ملخص ومفاهيم ورسوم وأسئلة سريعة.</p>
+            <p class="muted">كل موضوع صفحة مستقلة مع ملخص ومفاهيم ورسوم وأسئلة سريعة. الموضوعات المُضافة تُعرض هنا أيضاً.</p>
           </div>
         </div>
         <div class="topics-grid">
-          ${chapter.topics
-            .map((topic, index) => `
+          ${allTopics.map((topic, index) => {
+            if (topic.isCustom) {
+              return renderCustomTopicCard(topic, index);
+            }
+            return `
               <article class="card topic-card">
                 <div class="meta-line">
                   <span class="chip">الموضوع ${index + 1}</span>
-                  <span class="chip">${topic.keyTerms.length} مصطلحات</span>
+                  <span class="chip">${(topic.keyTerms || []).length} مصطلحات</span>
                 </div>
                 <h3 class="topic-card-title">${topic.title}</h3>
                 <p class="muted">${topic.summary}</p>
                 <div class="tag-list">
-                  ${topic.keyTerms.slice(0, 4).map((term) => `<span class="tag">${term}</span>`).join("")}
+                  ${(topic.keyTerms || []).slice(0, 4).map((term) => `<span class="tag">${term}</span>`).join("")}
                 </div>
                 <div class="button-row">
                   <a class="button" href="${link(`${chapter.slug}/${topic.slug}.html`)}">فتح الموضوع</a>
                 </div>
               </article>
-            `)
-            .join("")}
+            `;
+          }).join("")}
         </div>
       </section>
       ${renderFooter()}
     `;
+
+    /* Bind toggle buttons for custom topics */
+    $$("[data-toggle-topic]", mount).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.toggleTopic;
+        const content = document.getElementById(`cte-${id}`);
+        if (content) {
+          content.classList.toggle("hidden");
+          btn.textContent = content.classList.contains("hidden") ? "قراءة الموضوع ▼" : "إخفاء الموضوع ▲";
+        }
+      });
+    });
   };
 
   const renderTopic = () => {
@@ -286,46 +344,82 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const renderSlides = () => {
     const chapter = getChapterById(chapterId);
-    const slides = chapter.topics.flatMap((topic, index) => [
+    /* Include custom topics in slides too */
+    const allTopics = getMergedTopicsForChapter(chapterId);
+    const slides = allTopics.flatMap((topic, index) => [
       {
         title: topic.title,
-        bullets: [topic.summary, ...topic.takeaways.slice(0, 3)],
+        bullets: [topic.summary, ...(topic.takeaways || []).slice(0, 3)],
         label: `الموضوع ${index + 1}`
       },
-      ...topic.slides.map((slide) => ({ ...slide, label: topic.title }))
+      ...(topic.slides || []).map((slide) => ({ ...slide, label: topic.title }))
     ]);
-    const mount = $("#slides-mount");
-    mount.innerHTML = `
-      ${slides
-        .map(
-          (slide) => `
-            <section>
-              <div class="slide-card">
-                <p class="eyebrow">${slide.label}</p>
-                <h2>${slide.title}</h2>
-                <ul>
-                  ${slide.bullets.map((bullet) => `<li>${bullet}</li>`).join("")}
-                </ul>
-              </div>
-            </section>
-          `
-        )
-        .join("")}
-    `;
 
-    if (window.Reveal) {
-      window.Reveal.initialize({
-        hash: true,
-        rtl: true,
-        controls: true,
-        progress: true,
-        center: true
-      });
-    }
+    const mount = $("#slides-mount");
+    if (!mount) return;
+
+    mount.innerHTML = slides
+      .map(
+        (slide) => `
+          <section>
+            <div class="slide-card">
+              <p class="eyebrow">${slide.label}</p>
+              <h2>${slide.title}</h2>
+              <ul>
+                ${(slide.bullets || []).map((bullet) => `<li>${bullet}</li>`).join("")}
+              </ul>
+            </div>
+          </section>
+        `
+      )
+      .join("");
+
+    /* Initialize Reveal.js — it is loaded before site.js in slides.html */
+    const initReveal = () => {
+      if (!window.Reveal) return;
+      try {
+        window.Reveal.initialize({
+          embedded: true,
+          hash: true,
+          rtl: true,
+          controls: true,
+          controlsTutorial: true,
+          progress: true,
+          center: true,
+          slideNumber: "c/t",
+          width: "100%",
+          height: 540,
+          margin: 0.04,
+          minScale: 0.2,
+          maxScale: 2.0,
+          transition: "slide"
+        });
+      } catch (e) {
+        /* Reveal may already be initialized on re-render; sync instead */
+        try { window.Reveal.sync(); } catch (_) {}
+      }
+    };
+
+    /* Use setTimeout to ensure DOM is flushed before Reveal scans sections */
+    setTimeout(initReveal, 0);
   };
 
   const renderQuiz = () => {
-    window.MacroQuiz.renderChapterQuiz(chapterId, $("#app"));
+    const chapter = getChapterById(chapterId);
+    const mount = $("#app");
+    /* Render header, then quiz content, then a back-link and footer */
+    mount.innerHTML = renderHeader(chapter?.title || "الاختبار");
+    const quizMount = document.createElement("div");
+    mount.appendChild(quizMount);
+    window.MacroQuiz.renderChapterQuiz(chapterId, quizMount);
+    mount.insertAdjacentHTML(
+      "beforeend",
+      `<div class="button-row" style="margin-top:20px">
+         <a class="button-ghost" href="${link(`${chapter?.slug}/index.html`)}">← العودة للفصل</a>
+         <a class="button-ghost" href="${link("index.html")}">الرئيسية</a>
+       </div>
+       ${renderFooter()}`
+    );
   };
 
   if (page === "home") {

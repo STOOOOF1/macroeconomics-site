@@ -27,6 +27,7 @@ window.addEventListener("DOMContentLoaded", () => {
       <section class="section-block">
         <div class="tabs">
           <button class="tab-button ${activeTab === "students" ? "active" : ""}" data-tab="students">الطلاب</button>
+          <button class="tab-button ${activeTab === "content" ? "active" : ""}" data-tab="content">المحتوى</button>
           <button class="tab-button ${activeTab === "schedule" ? "active" : ""}" data-tab="schedule">الجدولة</button>
           <button class="tab-button ${activeTab === "results" ? "active" : ""}" data-tab="results">النتائج</button>
           <button class="tab-button ${activeTab === "settings" ? "active" : ""}" data-tab="settings">الإعدادات</button>
@@ -140,6 +141,188 @@ window.addEventListener("DOMContentLoaded", () => {
                   }
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  /* ─────────────── Content Management (Topics + Quiz) ─────────────── */
+
+  const renderContent = () => {
+    const customTopics = storage.getCustomTopics();
+    const customQuizItems = storage.getCustomQuizItems();
+    const chapterOptions = window.COURSE_DATA.chapters
+      .map((ch) => `<option value="${ch.id}">${ch.title}</option>`)
+      .join("");
+
+    return `
+      <div class="tab-panel active" data-panel="content">
+        <div class="tabs" style="margin-bottom:16px" id="content-sub-tabs">
+          <button class="tab-button active" data-content-tab="topics">الموضوعات (${customTopics.length})</button>
+          <button class="tab-button" data-content-tab="quiz">أسئلة الاختبار (${customQuizItems.length})</button>
+        </div>
+
+        <!-- Topics sub-panel -->
+        <div id="content-topics-panel">
+          <div class="cards-grid">
+            <div class="panel">
+              <h3 class="panel-title">إضافة / تعديل موضوع</h3>
+              <form id="custom-topic-form">
+                <input type="hidden" name="id">
+                <label>الفصل
+                  <select name="chapterId" required>${chapterOptions}</select>
+                </label>
+                <label>عنوان الموضوع
+                  <input class="field" name="title" required placeholder="مثال: نظرية الطلب الكلي">
+                </label>
+                <label>ملخص الموضوع
+                  <textarea name="summary" required placeholder="ملخص قصير للموضوع..."></textarea>
+                </label>
+                <label>عنوان القسم الأول
+                  <input class="field" name="section1heading" required placeholder="مثال: المفهوم الأساسي">
+                </label>
+                <label>محتوى القسم الأول
+                  <textarea name="section1content" required placeholder="اكتب محتوى القسم هنا..."></textarea>
+                </label>
+                <label>عنوان القسم الثاني (اختياري)
+                  <input class="field" name="section2heading" placeholder="قسم ثانٍ اختياري">
+                </label>
+                <label>محتوى القسم الثاني (اختياري)
+                  <textarea name="section2content" placeholder="محتوى القسم الثاني..."></textarea>
+                </label>
+                <label>المصطلحات الرئيسية (مفصولة بفاصلة عربية ،)
+                  <input class="field" name="keyTerms" placeholder="مصطلح أول، مصطلح ثانٍ، ...">
+                </label>
+                <label>أفكار ختامية (سطر لكل فكرة)
+                  <textarea name="takeaways" placeholder="فكرة ختامية أولى&#10;فكرة ختامية ثانية"></textarea>
+                </label>
+                <div class="button-row">
+                  <button type="submit" class="submit-button">حفظ الموضوع</button>
+                  <button type="button" class="button-ghost" id="custom-topic-reset">مسح الحقول</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3 class="panel-title">الموضوعات المُضافة</h3>
+              ${
+                customTopics.length
+                  ? `<div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr><th>الموضوع</th><th>الفصل</th><th>إجراءات</th></tr>
+                        </thead>
+                        <tbody>
+                          ${customTopics
+                            .map((t) => {
+                              const ch = window.COURSE_DATA.chapters.find((c) => c.id === t.chapterId);
+                              return `
+                                <tr>
+                                  <td>${t.title}</td>
+                                  <td>${ch?.title || t.chapterId}</td>
+                                  <td>
+                                    <div class="action-row">
+                                      <button class="button-ghost" data-edit-custom-topic="${t.id}">تعديل</button>
+                                      <button class="button-ghost" data-delete-custom-topic="${t.id}">حذف</button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              `;
+                            })
+                            .join("")}
+                        </tbody>
+                      </table>
+                    </div>`
+                  : `<div class="empty-state">لم تُضف موضوعات مخصصة بعد. استخدم النموذج لإضافة موضوع جديد وسيظهر في صفحة الفصل المختار.</div>`
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz sub-panel -->
+        <div id="content-quiz-panel" class="hidden">
+          <div class="cards-grid">
+            <div class="panel">
+              <h3 class="panel-title">إضافة سؤال اختبار</h3>
+              <form id="custom-quiz-form">
+                <input type="hidden" name="id">
+                <label>الفصل
+                  <select name="chapterId" required>${chapterOptions}</select>
+                </label>
+                <label>نوع السؤال
+                  <select name="type" id="quiz-type-select">
+                    <option value="mcq">اختيار متعدد</option>
+                    <option value="truefalse">صح / خطأ</option>
+                  </select>
+                </label>
+                <label>نص السؤال
+                  <textarea name="prompt" required placeholder="اكتب نص السؤال هنا..."></textarea>
+                </label>
+                <div id="mcq-options-block">
+                  <label>الخيار أ<input class="field" name="opt0" placeholder="الخيار الأول"></label>
+                  <label>الخيار ب<input class="field" name="opt1" placeholder="الخيار الثاني"></label>
+                  <label>الخيار ج<input class="field" name="opt2" placeholder="الخيار الثالث"></label>
+                  <label>الخيار د<input class="field" name="opt3" placeholder="الخيار الرابع"></label>
+                  <label>الإجابة الصحيحة
+                    <select name="mcqAnswer">
+                      <option value="0">أ — الخيار الأول</option>
+                      <option value="1">ب — الخيار الثاني</option>
+                      <option value="2">ج — الخيار الثالث</option>
+                      <option value="3">د — الخيار الرابع</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="tf-options-block" class="hidden">
+                  <label>الإجابة الصحيحة
+                    <select name="tfAnswer">
+                      <option value="true">صح</option>
+                      <option value="false">خطأ</option>
+                    </select>
+                  </label>
+                </div>
+                <label>التفسير / الشرح (اختياري)
+                  <textarea name="explanation" placeholder="اشرح سبب الإجابة الصحيحة..."></textarea>
+                </label>
+                <div class="button-row">
+                  <button type="submit" class="submit-button">حفظ السؤال</button>
+                  <button type="button" class="button-ghost" id="custom-quiz-reset">مسح الحقول</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3 class="panel-title">الأسئلة المُضافة</h3>
+              ${
+                customQuizItems.length
+                  ? `<div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr><th>السؤال</th><th>الفصل</th><th>النوع</th><th>إجراءات</th></tr>
+                        </thead>
+                        <tbody>
+                          ${customQuizItems
+                            .map((q) => {
+                              const ch = window.COURSE_DATA.chapters.find((c) => c.id === q.chapterId);
+                              const short = q.prompt.length > 45 ? q.prompt.slice(0, 45) + "…" : q.prompt;
+                              return `
+                                <tr>
+                                  <td>${short}</td>
+                                  <td>${ch?.title || q.chapterId}</td>
+                                  <td>${q.type === "mcq" ? "اختيار متعدد" : "صح/خطأ"}</td>
+                                  <td>
+                                    <div class="action-row">
+                                      <button class="button-ghost" data-delete-custom-quiz="${q.id}">حذف</button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              `;
+                            })
+                            .join("")}
+                        </tbody>
+                      </table>
+                    </div>`
+                  : `<div class="empty-state">لم تُضف أسئلة مخصصة بعد. تُضاف الأسئلة إلى اختبار الفصل المحدد مباشرة.</div>`
+              }
             </div>
           </div>
         </div>
@@ -311,8 +494,10 @@ window.addEventListener("DOMContentLoaded", () => {
     </div>
   `;
 
+  /* ─────────────── Event Binders ─────────────── */
+
   const bindTabs = () => {
-    document.querySelectorAll(".tab-button").forEach((button) => {
+    document.querySelectorAll(".tab-button[data-tab]").forEach((button) => {
       button.addEventListener("click", () => {
         renderDashboard(button.dataset.tab);
       });
@@ -321,9 +506,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const bindStudents = () => {
     const form = document.querySelector("#student-form");
-    if (!form) {
-      return;
-    }
+    if (!form) return;
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -337,11 +520,12 @@ window.addEventListener("DOMContentLoaded", () => {
       renderDashboard("students");
     });
 
-    document.querySelector("#student-form-reset").addEventListener("click", () => form.reset());
+    document.querySelector("#student-form-reset")?.addEventListener("click", () => form.reset());
 
     document.querySelectorAll("[data-edit-student]").forEach((button) => {
       button.addEventListener("click", () => {
         const student = storage.getStudents().find((item) => item.id === button.dataset.editStudent);
+        if (!student) return;
         form.elements.id.value = student.id;
         form.elements.name.value = student.name;
         form.elements.group.value = student.group;
@@ -352,7 +536,7 @@ window.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-activate-student]").forEach((button) => {
       button.addEventListener("click", () => {
         const student = storage.getStudents().find((item) => item.id === button.dataset.activateStudent);
-        storage.setActiveStudent(student);
+        if (student) storage.setActiveStudent(student);
         renderDashboard("students");
       });
     });
@@ -365,15 +549,159 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const bindContent = () => {
+    /* Sub-tab toggling */
+    document.querySelectorAll("[data-content-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-content-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.contentTab;
+        const topicsPanel = document.getElementById("content-topics-panel");
+        const quizPanel = document.getElementById("content-quiz-panel");
+        if (topicsPanel) topicsPanel.classList.toggle("hidden", tab !== "topics");
+        if (quizPanel) quizPanel.classList.toggle("hidden", tab !== "quiz");
+      });
+    });
+
+    /* Quiz type toggle */
+    const quizTypeSelect = document.getElementById("quiz-type-select");
+    const mcqBlock = document.getElementById("mcq-options-block");
+    const tfBlock = document.getElementById("tf-options-block");
+    quizTypeSelect?.addEventListener("change", () => {
+      const isMcq = quizTypeSelect.value === "mcq";
+      mcqBlock?.classList.toggle("hidden", !isMcq);
+      tfBlock?.classList.toggle("hidden", isMcq);
+    });
+
+    /* Custom topic form */
+    const topicForm = document.querySelector("#custom-topic-form");
+    topicForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const data = new FormData(topicForm);
+      const chapterId = data.get("chapterId")?.toString();
+      const sections = [];
+      const h1 = data.get("section1heading")?.toString().trim();
+      const c1 = data.get("section1content")?.toString().trim();
+      if (h1 && c1) sections.push({ heading: h1, paragraphs: [c1] });
+      const h2 = data.get("section2heading")?.toString().trim();
+      const c2 = data.get("section2content")?.toString().trim();
+      if (h2 && c2) sections.push({ heading: h2, paragraphs: [c2] });
+
+      const rawTerms = data.get("keyTerms")?.toString() || "";
+      const keyTerms = rawTerms
+        .split(/[،,]/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const takeaways = (data.get("takeaways")?.toString() || "")
+        .split("\n")
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const topic = {
+        id: data.get("id")?.toString() || undefined,
+        title: data.get("title")?.toString().trim() || "",
+        summary: data.get("summary")?.toString().trim() || "",
+        keyTerms,
+        sections,
+        takeaways,
+        formulas: [],
+        charts: [],
+        quickQuiz: [],
+        slides: []
+      };
+      storage.saveCustomTopic(chapterId, topic);
+      renderDashboard("content");
+    });
+
+    document.querySelector("#custom-topic-reset")?.addEventListener("click", () => {
+      topicForm?.reset();
+    });
+
+    document.querySelectorAll("[data-edit-custom-topic]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = storage.getCustomTopics().find((x) => x.id === btn.dataset.editCustomTopic);
+        if (!t || !topicForm) return;
+        /* Switch to topics sub-tab */
+        document.querySelector("[data-content-tab='topics']")?.click();
+        topicForm.elements.id.value = t.id;
+        topicForm.elements.chapterId.value = t.chapterId;
+        topicForm.elements.title.value = t.title;
+        topicForm.elements.summary.value = t.summary || "";
+        if (t.sections?.[0]) {
+          topicForm.elements.section1heading.value = t.sections[0].heading;
+          topicForm.elements.section1content.value = (t.sections[0].paragraphs || []).join("\n");
+        }
+        if (t.sections?.[1]) {
+          topicForm.elements.section2heading.value = t.sections[1].heading;
+          topicForm.elements.section2content.value = (t.sections[1].paragraphs || []).join("\n");
+        }
+        topicForm.elements.keyTerms.value = (t.keyTerms || []).join("، ");
+        topicForm.elements.takeaways.value = (t.takeaways || []).join("\n");
+        topicForm.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+
+    document.querySelectorAll("[data-delete-custom-topic]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        storage.deleteCustomTopic(btn.dataset.deleteCustomTopic);
+        renderDashboard("content");
+      });
+    });
+
+    /* Custom quiz form */
+    const quizForm = document.querySelector("#custom-quiz-form");
+    quizForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const data = new FormData(quizForm);
+      const chapterId = data.get("chapterId")?.toString();
+      const type = data.get("type")?.toString();
+      let question;
+      if (type === "mcq") {
+        const opts = ["opt0", "opt1", "opt2", "opt3"]
+          .map((k) => data.get(k)?.toString().trim())
+          .filter(Boolean);
+        question = {
+          id: data.get("id")?.toString() || undefined,
+          type: "mcq",
+          prompt: data.get("prompt")?.toString().trim() || "",
+          options: opts,
+          answer: parseInt(data.get("mcqAnswer")?.toString() || "0", 10),
+          explanation: data.get("explanation")?.toString().trim() || ""
+        };
+      } else {
+        question = {
+          id: data.get("id")?.toString() || undefined,
+          type: "truefalse",
+          prompt: data.get("prompt")?.toString().trim() || "",
+          answer: data.get("tfAnswer")?.toString() === "true",
+          explanation: data.get("explanation")?.toString().trim() || ""
+        };
+      }
+      storage.saveCustomQuizItem(chapterId, question);
+      renderDashboard("content");
+    });
+
+    document.querySelector("#custom-quiz-reset")?.addEventListener("click", () => {
+      quizForm?.reset();
+    });
+
+    document.querySelectorAll("[data-delete-custom-quiz]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        storage.deleteCustomQuizItem(btn.dataset.deleteCustomQuiz);
+        renderDashboard("content");
+      });
+    });
+  };
+
   const bindSchedules = () => {
     const form = document.querySelector("#schedule-form");
-    if (!form) {
-      return;
-    }
+    if (!form) return;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const data = new FormData(form);
-      const selectedStudents = Array.from(form.querySelector("[name='studentIds']").selectedOptions).map((option) => option.value);
+      const selectedStudents = Array.from(form.querySelector("[name='studentIds']").selectedOptions).map(
+        (option) => option.value
+      );
       storage.saveSchedule({
         id: data.get("id") || undefined,
         title: data.get("title")?.toString().trim(),
@@ -423,9 +751,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     document.querySelector("#import-json")?.addEventListener("change", async (event) => {
       const file = event.target.files?.[0];
-      if (!file) {
-        return;
-      }
+      if (!file) return;
       const text = await file.text();
       storage.importAll(JSON.parse(text));
       renderDashboard("settings");
@@ -447,6 +773,7 @@ window.addEventListener("DOMContentLoaded", () => {
   const renderDashboard = (tab = "students") => {
     const sections = {
       students: renderStudents(),
+      content: renderContent(),
       schedule: renderSchedules(),
       results: renderResults(),
       settings: renderSettings()
@@ -454,6 +781,7 @@ window.addEventListener("DOMContentLoaded", () => {
     app.innerHTML = shell(sections[tab], tab);
     bindTabs();
     bindStudents();
+    bindContent();
     bindSchedules();
     bindResults();
     bindSettings();

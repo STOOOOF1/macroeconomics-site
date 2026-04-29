@@ -1,15 +1,14 @@
 window.MacroQuiz = (() => {
-  const { escapeHtml, formatDate } = window.MacroUtils;
+  const { escapeHtml, formatDate, getMergedQuizForChapter } = window.MacroUtils;
 
-  const buildChoices = (question, prefix) => {
+  const buildChoices = (question) => {
     if (question.type === "truefalse") {
       return [
         { value: "true", label: "صح" },
         { value: "false", label: "خطأ" }
       ];
     }
-
-    return question.options.map((option, index) => ({
+    return (question.options || []).map((option, index) => ({
       value: String(index),
       label: option
     }));
@@ -31,7 +30,7 @@ window.MacroQuiz = (() => {
     });
 
   const renderQuestionMarkup = (question, prefix = "quiz") => {
-    const choices = buildChoices(question, prefix);
+    const choices = buildChoices(question);
     return `
       <div class="question-card">
         <h3>${escapeHtml(question.prompt)}</h3>
@@ -62,8 +61,8 @@ window.MacroQuiz = (() => {
       feedback.classList.toggle("success", question.isCorrect);
       feedback.classList.toggle("error", !question.isCorrect);
       feedback.textContent = question.isCorrect
-        ? `إجابة صحيحة. ${question.explanation}`
-        : `إجابة غير دقيقة. التفسير: ${question.explanation}`;
+        ? `إجابة صحيحة. ${question.explanation || ""}`
+        : `إجابة غير دقيقة. التفسير: ${question.explanation || ""}`;
     });
   };
 
@@ -97,7 +96,21 @@ window.MacroQuiz = (() => {
 
   const renderChapterQuiz = (chapterId, mount) => {
     const chapter = window.MacroUtils.getChapterById(chapterId);
-    const questions = window.QUIZZES[chapterId] || [];
+    /* Use merged questions (base + custom doctor-added questions) */
+    const questions = getMergedQuizForChapter
+      ? getMergedQuizForChapter(chapterId)
+      : ((window.QUIZZES || {})[chapterId] || []);
+
+    if (!questions.length) {
+      mount.innerHTML = `
+        <section class="chapter-hero card">
+          <div class="meta-line"><span class="eyebrow">اختبار الفصل ${chapter.number}</span></div>
+          <h1 class="chapter-title">اختبار ${chapter.title}</h1>
+          <p class="hero-copy">لا توجد أسئلة لهذا الفصل بعد. يمكن للدكتور إضافة أسئلة من لوحة الإدارة.</p>
+        </section>
+      `;
+      return;
+    }
 
     mount.innerHTML = `
       <section class="chapter-hero card">

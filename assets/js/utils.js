@@ -46,6 +46,23 @@ window.MacroUtils = (() => {
     return { total, readCount, percent };
   };
 
+  /* Return base topics merged with custom topics from localStorage */
+  const getMergedTopicsForChapter = (chapterId) => {
+    const chapter = getChapterById(chapterId);
+    if (!chapter) return [];
+    const customTopics = (window.MacroStorage.getCustomTopics() || [])
+      .filter((t) => t.chapterId === chapterId);
+    return [...chapter.topics, ...customTopics];
+  };
+
+  /* Return base quiz questions merged with custom questions from localStorage */
+  const getMergedQuizForChapter = (chapterId) => {
+    const baseItems = (window.QUIZZES || {})[chapterId] || [];
+    const customItems = (window.MacroStorage.getCustomQuizItems() || [])
+      .filter((q) => q.chapterId === chapterId);
+    return [...baseItems, ...customItems];
+  };
+
   const percent = (value, total) => (total ? Math.round((value / total) * 100) : 0);
 
   const chapterPath = (chapter) => `${chapter.slug}/index.html`;
@@ -86,6 +103,8 @@ window.MacroUtils = (() => {
     getTopic,
     getProgressMeta,
     getChapterProgress,
+    getMergedTopicsForChapter,
+    getMergedQuizForChapter,
     percent,
     chapterPath,
     topicPath,
