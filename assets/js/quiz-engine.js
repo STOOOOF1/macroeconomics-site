@@ -1,17 +1,27 @@
 window.MacroQuiz = (() => {
   const { escapeHtml, formatDate, getMergedQuizForChapter } = window.MacroUtils;
 
-  const buildChoices = (question) => {
+  const shuffleArray = (array) => {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  const buildChoices = (question, isRandom = false) => {
     if (question.type === "truefalse") {
       return [
         { value: "true", label: "صح" },
         { value: "false", label: "خطأ" }
       ];
     }
-    return (question.options || []).map((option, index) => ({
+    let choices = (question.options || []).map((option, index) => ({
       value: String(index),
       label: option
     }));
+    return isRandom ? shuffleArray(choices) : choices;
   };
 
   const resolveCorrectValue = (question) =>
@@ -29,8 +39,8 @@ window.MacroQuiz = (() => {
       };
     });
 
-  const renderQuestionMarkup = (question, prefix = "quiz") => {
-    const choices = buildChoices(question);
+  const renderQuestionMarkup = (question, prefix = "quiz", isRandom = false) => {
+    const choices = buildChoices(question, isRandom);
     return `
       <div class="question-card">
         <h3>${escapeHtml(question.prompt)}</h3>
@@ -94,12 +104,15 @@ window.MacroQuiz = (() => {
     });
   };
 
-  const renderChapterQuiz = (chapterId, mount) => {
+  const renderChapterQuiz = (chapterId, mount, isRandom = false) => {
     const chapter = window.MacroUtils.getChapterById(chapterId);
-    /* Use merged questions (base + custom doctor-added questions) */
-    const questions = getMergedQuizForChapter
+    let questions = getMergedQuizForChapter
       ? getMergedQuizForChapter(chapterId)
       : ((window.QUIZZES || {})[chapterId] || []);
+
+    if (isRandom) {
+      questions = shuffleArray(questions);
+    }
 
     if (!questions.length) {
       mount.innerHTML = `
@@ -120,10 +133,18 @@ window.MacroQuiz = (() => {
         </div>
         <h1 class="chapter-title">اختبار ${chapter.title}</h1>
         <p class="hero-copy">أجب عن الأسئلة التالية ثم احفظ نتيجتك في السجل المحلي ليظهر ملخصها في لوحة الدكتور.</p>
+        <div class="button-row quiz-controls" style="margin-top: 16px;">
+          <button class="button-secondary btn-randomize" title="توليد نموذج جديد بأسئلة وخيارات عشوائية">🔀 ترتيب عشوائي</button>
+          <button class="button-ghost btn-print" title="طباعة الاختبار كملف PDF أبيض وأسود">📄 طباعة / PDF</button>
+          <button class="button-ghost btn-copy-link" title="نسخ رابط هذا الاختبار">🔗 نسخ الرابط</button>
+        </div>
       </section>
       <section class="quiz-card card">
         <form id="chapter-quiz-form">
-          ${questions.map((question) => renderQuestionMarkup(question, "chapter")).join("")}
+          ${questions.map((question, i) => {
+            const numPrefix = isRandom ? "" : ""; // Can prefix with (i+1) if needed, but styling handles it usually
+            return renderQuestionMarkup(question, "chapter", isRandom);
+          }).join("")}
           <div class="button-row">
             <button type="submit" class="submit-button">تصحيح وحفظ النتيجة</button>
           </div>
@@ -132,22 +153,33 @@ window.MacroQuiz = (() => {
       </section>
     `;
 
+    // Bind controls
+    mount.querySelector(".btn-randomize")?.addEventListener("click", () => {
+      renderChapterQuiz(chapterId, mount, true);
+    });
+
+    mount.querySelector(".btn-print")?.addEventListener("click", () => {
+      window.print();
+    });
+
+    mount.querySelector(".btn-copy-link")?.addEventListener("click", () => {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        alert("تم نسخ رابط الاختبار بنجاح!");
+      });
+    });
+
     mount.querySelector("#chapter-quiz-form").addEventListener("submit", (event) => {
       event.preventDefault();
       const graded = gradeAnswers(questions, new FormData(event.currentTarget));
       attachQuestionFeedback(mount, graded);
       const score = graded.filter((item) => item.isCorrect).length;
       const percentage = Math.round((score / questions.length) * 100);
-      const student = window.MacroStorage.getActiveStudent();
       const record = {
         chapterId,
         chapterTitle: chapter.title,
         score,
         total: questions.length,
         percentage,
-        studentId: student.id,
-        studentName: student.name,
-        group: student.group,
         answers: graded.map((item) => ({
           questionId: item.id,
           selected: item.selected,
@@ -158,10 +190,9 @@ window.MacroQuiz = (() => {
       window.MacroStorage.saveQuizResult(record);
       const summary = mount.querySelector("#quiz-summary");
       summary.classList.remove("hidden");
-      summary.className = `feedback ${percentage >= 70 ? "success" : ""}`;
+      summary.className = `feedback ${percentage >= 70 ? "success" : "error"}`;
       summary.innerHTML = `
         تم حفظ نتيجتك بنجاح.<br>
-        الطالب: ${escapeHtml(student.name)}<br>
         الدرجة: ${score} / ${questions.length} (${percentage}%)<br>
         الوقت: ${formatDate(record.date)}
       `;

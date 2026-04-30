@@ -2,11 +2,8 @@ window.MacroStorage = (() => {
   const STORAGE_KEYS = {
     PROGRESS: "macro.progress",
     QUIZ_RESULTS: "macro.quizResults",
-    STUDENTS: "macro.students",
-    SCHEDULES: "macro.schedules",
-    ACTIVE_STUDENT: "macro.activeStudent",
     DOCTOR_PIN: "macro.doctorPin",
-    CUSTOM_TOPICS: "macro.customTopics",
+    COURSE_DATA: "macro.courseData",
     CUSTOM_QUIZZES: "macro.customQuizzes"
   };
 
@@ -45,56 +42,7 @@ window.MacroStorage = (() => {
     return current;
   };
 
-  const getStudents = () => safeRead(STORAGE_KEYS.STUDENTS, []);
 
-  const saveStudent = (student) => {
-    const students = getStudents();
-    const nextStudent = { ...student, id: student.id || crypto.randomUUID() };
-    const index = students.findIndex((item) => item.id === nextStudent.id);
-    if (index >= 0) {
-      students[index] = nextStudent;
-    } else {
-      students.push(nextStudent);
-    }
-    safeWrite(STORAGE_KEYS.STUDENTS, students);
-    return nextStudent;
-  };
-
-  const deleteStudent = (studentId) => {
-    const students = getStudents().filter((student) => student.id !== studentId);
-    safeWrite(STORAGE_KEYS.STUDENTS, students);
-    return students;
-  };
-
-  const getSchedules = () => safeRead(STORAGE_KEYS.SCHEDULES, []);
-
-  const saveSchedule = (schedule) => {
-    const schedules = getSchedules();
-    const nextSchedule = { ...schedule, id: schedule.id || crypto.randomUUID() };
-    const index = schedules.findIndex((item) => item.id === nextSchedule.id);
-    if (index >= 0) {
-      schedules[index] = nextSchedule;
-    } else {
-      schedules.push(nextSchedule);
-    }
-    safeWrite(STORAGE_KEYS.SCHEDULES, schedules);
-    return nextSchedule;
-  };
-
-  const deleteSchedule = (scheduleId) => {
-    const schedules = getSchedules().filter((item) => item.id !== scheduleId);
-    safeWrite(STORAGE_KEYS.SCHEDULES, schedules);
-    return schedules;
-  };
-
-  const getActiveStudent = () =>
-    safeRead(STORAGE_KEYS.ACTIVE_STUDENT, {
-      id: "guest",
-      name: "ضيف",
-      group: "عام"
-    });
-
-  const setActiveStudent = (student) => safeWrite(STORAGE_KEYS.ACTIVE_STUDENT, student);
 
   const getDoctorPin = () => localStorage.getItem(STORAGE_KEYS.DOCTOR_PIN);
 
@@ -113,38 +61,33 @@ window.MacroStorage = (() => {
 
   const isDoctorUnlocked = () => sessionStorage.getItem(SESSION_KEY) === "true";
 
-  /* ─────────────────── Custom Topics ─────────────────── */
+  /* ─────────────────── Course Data ─────────────────── */
 
-  const getCustomTopics = () => safeRead(STORAGE_KEYS.CUSTOM_TOPICS, []);
+  const getCourseData = () => {
+    const data = safeRead(STORAGE_KEYS.COURSE_DATA, null);
+    if (data) return data;
+    // Deep clone the original window.COURSE_DATA
+    return JSON.parse(JSON.stringify(window.COURSE_DATA));
+  };
 
-  const saveCustomTopic = (chapterId, topic) => {
-    const topics = getCustomTopics();
-    const nextTopic = {
-      ...topic,
-      id: topic.id || crypto.randomUUID(),
-      chapterId,
-      isCustom: true,
-      slug: topic.slug || ("custom-" + Date.now())
-    };
-    const index = topics.findIndex((t) => t.id === nextTopic.id);
-    if (index >= 0) {
-      topics[index] = nextTopic;
-    } else {
-      topics.push(nextTopic);
+  const saveCourseData = (data) => {
+    safeWrite(STORAGE_KEYS.COURSE_DATA, data);
+    return data;
+  };
+
+  /* ─────────────────── Quizzes ─────────────────── */
+
+  const getCustomQuizItems = () => {
+    const data = safeRead(STORAGE_KEYS.CUSTOM_QUIZZES, null);
+    if (data) return data;
+    const arr = [];
+    if (window.QUIZZES) {
+      for (const [chId, qList] of Object.entries(window.QUIZZES)) {
+        qList.forEach(q => arr.push({ ...q, chapterId: chId }));
+      }
     }
-    safeWrite(STORAGE_KEYS.CUSTOM_TOPICS, topics);
-    return nextTopic;
+    return arr;
   };
-
-  const deleteCustomTopic = (topicId) => {
-    const topics = getCustomTopics().filter((t) => t.id !== topicId);
-    safeWrite(STORAGE_KEYS.CUSTOM_TOPICS, topics);
-    return topics;
-  };
-
-  /* ─────────────────── Custom Quiz Items ─────────────────── */
-
-  const getCustomQuizItems = () => safeRead(STORAGE_KEYS.CUSTOM_QUIZZES, []);
 
   const saveCustomQuizItem = (chapterId, question) => {
     const items = getCustomQuizItems();
@@ -175,22 +118,16 @@ window.MacroStorage = (() => {
   const exportAll = () => ({
     progress: getProgress(),
     quizResults: getQuizResults(),
-    students: getStudents(),
-    schedules: getSchedules(),
-    activeStudent: getActiveStudent(),
     doctorPin: getDoctorPin(),
-    customTopics: getCustomTopics(),
+    courseData: getCourseData(),
     customQuizItems: getCustomQuizItems()
   });
 
   const importAll = (payload) => {
     if (payload.progress) safeWrite(STORAGE_KEYS.PROGRESS, payload.progress);
     if (payload.quizResults) safeWrite(STORAGE_KEYS.QUIZ_RESULTS, payload.quizResults);
-    if (payload.students) safeWrite(STORAGE_KEYS.STUDENTS, payload.students);
-    if (payload.schedules) safeWrite(STORAGE_KEYS.SCHEDULES, payload.schedules);
-    if (payload.activeStudent) safeWrite(STORAGE_KEYS.ACTIVE_STUDENT, payload.activeStudent);
     if (payload.doctorPin) localStorage.setItem(STORAGE_KEYS.DOCTOR_PIN, payload.doctorPin);
-    if (payload.customTopics) safeWrite(STORAGE_KEYS.CUSTOM_TOPICS, payload.customTopics);
+    if (payload.courseData) safeWrite(STORAGE_KEYS.COURSE_DATA, payload.courseData);
     if (payload.customQuizItems) safeWrite(STORAGE_KEYS.CUSTOM_QUIZZES, payload.customQuizItems);
   };
 
@@ -200,21 +137,12 @@ window.MacroStorage = (() => {
     toggleTopicRead,
     getQuizResults,
     saveQuizResult,
-    getStudents,
-    saveStudent,
-    deleteStudent,
-    getSchedules,
-    saveSchedule,
-    deleteSchedule,
-    getActiveStudent,
-    setActiveStudent,
     getDoctorPin,
     setDoctorPin,
     setDoctorSession,
     isDoctorUnlocked,
-    getCustomTopics,
-    saveCustomTopic,
-    deleteCustomTopic,
+    getCourseData,
+    saveCourseData,
     getCustomQuizItems,
     saveCustomQuizItem,
     deleteCustomQuizItem,

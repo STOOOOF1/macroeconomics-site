@@ -1,4 +1,10 @@
 window.addEventListener("DOMContentLoaded", () => {
+  const initTheme = () => {
+    const savedTheme = localStorage.getItem("macro.theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  };
+  initTheme();
+
   const page = document.body.dataset.page;
   const base = document.body.dataset.base || "";
   const chapterId = document.body.dataset.chapter;
@@ -12,26 +18,23 @@ window.addEventListener("DOMContentLoaded", () => {
     getTopic,
     getProgressMeta,
     getChapterProgress,
-    studentLabel,
     getMergedTopicsForChapter
   } = window.MacroUtils;
 
   const renderHeader = (activeLabel = "") => {
-    const student = window.MacroStorage.getActiveStudent();
     return `
       <header class="site-header">
         <div class="brand-block">
           <div class="brand-seal">∑</div>
           <div>
-            <p class="brand-subtitle">منصة تعليمية ثابتة</p>
-            <h1 class="brand-title">${window.COURSE_DATA.title}</h1>
+            <h1 class="brand-title">${window.MacroStorage.getCourseData().title}</h1>
           </div>
         </div>
         <nav class="header-links">
+          <button class="button-ghost theme-toggle" title="تبديل المظهر" style="padding: 8px; border-radius: 50%;">🌓</button>
           <a class="nav-link" href="${link("index.html")}">الرئيسية</a>
-          <a class="nav-link" href="${link("doctor/index.html")}">لوحة الدكتور</a>
+          <a class="nav-link" href="${link("admin/index.html")}">لوحة التحكم</a>
           <span class="chip">${activeLabel || "تصفح المقرر"}</span>
-          <span class="chip">الطالب: ${studentLabel(student)}</span>
         </nav>
       </header>
     `;
@@ -39,20 +42,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const renderFooter = () => `
     <footer class="site-footer">
-      <div class="summary-grid">
-        <div>
-          <strong>${window.COURSE_DATA.title}</strong>
-          <p class="muted">${window.COURSE_DATA.author} — ${window.COURSE_DATA.institution}</p>
-        </div>
-        <div>
-          <strong>البنية التعليمية</strong>
-          <p class="muted">فصول متعددة الصفحات، سلايدات Reveal.js، اختبارات محلية، ولوحة دكتور محمية برقم PIN في localStorage.</p>
-        </div>
-      </div>
-      <div class="footer-copy">
-        <span>© ${new Date().getFullYear()} — تأليف المقرر: <strong>د. السيد السعيد صقر</strong></span>
-        <span class="footer-sep">|</span>
-        <span>تصميم وبرمجة الموقع: <a class="footer-link" href="https://zarraqai.com" target="_blank" rel="noopener noreferrer">مصطفى عبدالقادر الزراق</a></span>
+      <div class="footer-copy" style="flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 1rem; border-top: none; padding-top: 0; gap: 8px;">
+        <span>جميع الحقوق محفوظة للمؤلف : <strong>د. السيد السعيد صقر</strong></span>
+        <span style="font-size: 0.9rem; color: var(--muted);">تصميم وإعداد : <a class="footer-link" href="https://zarraqai.com" target="_blank" rel="noopener noreferrer">مصطفى عبد القادر الزراق</a></span>
       </div>
     </footer>
   `;
@@ -72,7 +64,7 @@ window.addEventListener("DOMContentLoaded", () => {
   const renderHome = () => {
     const mount = $("#app");
     const progress = getProgressMeta();
-    const chaptersMarkup = window.COURSE_DATA.chapters
+    const chaptersMarkup = window.MacroStorage.getCourseData().chapters
       .map((chapter) => {
         const chapterProgress = getChapterProgress(chapter.id);
         return `
@@ -86,8 +78,7 @@ window.addEventListener("DOMContentLoaded", () => {
             ${renderProgress(chapterProgress.readCount, chapterProgress.total, chapterProgress.percent, "تقدّم هذا الفصل")}
             <div class="button-row">
               <a class="button" href="${link(`${chapter.slug}/index.html`)}">دخول الفصل</a>
-              <a class="button-secondary" href="${link(`${chapter.slug}/slides.html`)}">السلايدات</a>
-              <a class="button-ghost" href="${link(`${chapter.slug}/quiz.html`)}">اختبار الفصل</a>
+              <a class="button-secondary" href="${link(`${chapter.slug}/quiz.html`)}">اختبار الفصل</a>
             </div>
           </article>
         `;
@@ -98,28 +89,23 @@ window.addEventListener("DOMContentLoaded", () => {
       ${renderHeader("الصفحة الرئيسية")}
       <section class="hero">
         <div>
-          <span class="eyebrow">مقرر جامعي — عربي RTL</span>
-          <h2 class="hero-title">${window.COURSE_DATA.title}</h2>
-          <p class="hero-copy">${window.COURSE_DATA.description}</p>
+          <h2 class="hero-title">${window.MacroStorage.getCourseData().title}</h2>
+          <p class="hero-copy">${window.MacroStorage.getCourseData().description}</p>
           <div class="button-row">
             <a class="button" href="${link("chapter1/index.html")}">ابدأ من الفصل الأول</a>
-            <a class="button-secondary" href="${link("doctor/index.html")}">لوحة الدكتور</a>
+            <a class="button-secondary" href="${link("admin/index.html")}">لوحة التحكم</a>
           </div>
           ${renderProgress(progress.readCount, progress.total, progress.percent, "التقدم الكلي")}
         </div>
         <div class="glass-box">
           <div class="stat-grid">
             <div class="stat">
-              <div class="stat-value">${window.COURSE_DATA.chapters.length}</div>
+              <div class="stat-value">${window.MacroStorage.getCourseData().chapters.length}</div>
               <div class="muted">فصول رئيسية</div>
             </div>
             <div class="stat">
-              <div class="stat-value">${window.COURSE_DATA.chapters.reduce((sum, chapter) => sum + chapter.topics.length, 0)}</div>
+              <div class="stat-value">${window.MacroStorage.getCourseData().chapters.reduce((sum, chapter) => sum + chapter.topics.length, 0)}</div>
               <div class="muted">صفحات موضوعات</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value">5</div>
-              <div class="muted">عروض Reveal.js</div>
             </div>
             <div class="stat">
               <div class="stat-value">5</div>
@@ -132,7 +118,7 @@ window.addEventListener("DOMContentLoaded", () => {
         <div class="section-head">
           <div>
             <h2 class="section-title">الفصول الدراسية</h2>
-            <p class="muted">اختر الفصل ثم انتقل إلى الموضوعات أو السلايدات أو الاختبار.</p>
+            <p class="muted">اختر الفصل ثم انتقل إلى الموضوعات أو الاختبار.</p>
           </div>
         </div>
         <div class="chapter-grid">${chaptersMarkup}</div>
@@ -157,7 +143,8 @@ window.addEventListener("DOMContentLoaded", () => {
         <button class="button" data-toggle-topic="${topic.id}">قراءة الموضوع ▼</button>
       </div>
       <div class="hidden custom-topic-expand" id="cte-${topic.id}">
-        ${(topic.sections || []).map((sec) => `
+        ${topic.contentHtml ? `<div class="content-section" style="margin-top:12px">${topic.contentHtml}</div>` : 
+          (topic.sections || []).map((sec) => `
           <div class="content-section" style="margin-top:12px">
             <h4>${sec.heading}</h4>
             ${(sec.paragraphs || []).map((p) => `<p>${p}</p>`).join("")}
@@ -190,9 +177,8 @@ window.addEventListener("DOMContentLoaded", () => {
         <p class="hero-copy">${chapter.description}</p>
         ${renderProgress(progress.readCount, progress.total, progress.percent, "تقدّم الفصل")}
         <div class="button-row">
-          <a class="button" href="${link(`${chapter.slug}/slides.html`)}">عرض السلايدات</a>
-          <a class="button-secondary" href="${link(`${chapter.slug}/quiz.html`)}">بدء اختبار الفصل</a>
-          <a class="button-ghost" href="${link("index.html")}">العودة للرئيسية</a>
+          <a class="button" href="${link(`${chapter.slug}/quiz.html`)}">بدء اختبار الفصل</a>
+          <a class="button-secondary" href="${link("index.html")}">العودة للرئيسية</a>
         </div>
       </section>
       <section class="section-block">
@@ -281,24 +267,24 @@ window.addEventListener("DOMContentLoaded", () => {
         </div>
         <div class="button-row">
           <button class="button" id="mark-read-button">${isRead ? "إلغاء تمّت القراءة" : "تحديد كمقروء"}</button>
-          <a class="button-secondary" href="${link(`${chapter.slug}/slides.html#/${topicIndex + 1}`)}">سلايدات الموضوع</a>
-          <a class="button-ghost" href="${link(`${chapter.slug}/quiz.html`)}">اختبار الفصل</a>
+          <a class="button-secondary" href="${link(`${chapter.slug}/quiz.html`)}">اختبار الفصل</a>
         </div>
       </section>
       <section class="topic-layout">
-        <div class="topic-main">
-          ${topic.sections
-            .map(
-              (section) => `
-                <article class="content-section">
-                  <h3>${section.heading}</h3>
-                  ${section.paragraphs.map((paragraph) => `<p>${paragraph}</p>`).join("")}
-                </article>
+        <div class="content-body ${resolved.contentHtml ? 'ql-editor' : ''}">
+          ${resolved.contentHtml ? resolved.contentHtml : 
+            (resolved.sections || []).map(
+              (sec) => `
+                <div class="content-section">
+                  <h3 class="section-title">${sec.heading}</h3>
+                  ${(sec.paragraphs || []).map((p) => `<p>${p}</p>`).join("")}
+                </div>
               `
-            )
-            .join("")}
+            ).join("")}
+        </div>
+        <aside class="topic-side">
           ${
-            topic.formulas.length
+            topic.formulas && topic.formulas.length
               ? `
                 <article class="content-section">
                   <h3>معادلات وصيغ أساسية</h3>
@@ -347,67 +333,6 @@ window.addEventListener("DOMContentLoaded", () => {
     window.MacroQuiz.renderQuickQuiz($("#quick-quiz-mount"), topic);
   };
 
-  const renderSlides = () => {
-    const chapter = getChapterById(chapterId);
-    /* Include custom topics in slides too */
-    const allTopics = getMergedTopicsForChapter(chapterId);
-    const slides = allTopics.flatMap((topic, index) => [
-      {
-        title: topic.title,
-        bullets: [topic.summary, ...(topic.takeaways || []).slice(0, 3)],
-        label: `الموضوع ${index + 1}`
-      },
-      ...(topic.slides || []).map((slide) => ({ ...slide, label: topic.title }))
-    ]);
-
-    const mount = $("#slides-mount");
-    if (!mount) return;
-
-    mount.innerHTML = slides
-      .map(
-        (slide) => `
-          <section>
-            <div class="slide-card">
-              <p class="eyebrow">${slide.label}</p>
-              <h2>${slide.title}</h2>
-              <ul>
-                ${(slide.bullets || []).map((bullet) => `<li>${bullet}</li>`).join("")}
-              </ul>
-            </div>
-          </section>
-        `
-      )
-      .join("");
-
-    /* Initialize Reveal.js — it is loaded before site.js in slides.html */
-    const initReveal = () => {
-      if (!window.Reveal) return;
-      try {
-        window.Reveal.initialize({
-          embedded: true,
-          hash: true,
-          rtl: true,
-          controls: true,
-          controlsTutorial: true,
-          progress: true,
-          center: true,
-          slideNumber: "c/t",
-          width: "100%",
-          height: 540,
-          margin: 0.04,
-          minScale: 0.2,
-          maxScale: 2.0,
-          transition: "slide"
-        });
-      } catch (e) {
-        /* Reveal may already be initialized on re-render; sync instead */
-        try { window.Reveal.sync(); } catch (_) {}
-      }
-    };
-
-    /* Use setTimeout to ensure DOM is flushed before Reveal scans sections */
-    setTimeout(initReveal, 0);
-  };
 
   const renderQuiz = () => {
     const chapter = getChapterById(chapterId);
@@ -427,19 +352,32 @@ window.addEventListener("DOMContentLoaded", () => {
     );
   };
 
+  const bindThemeToggle = () => {
+    const toggleBtn = document.querySelector(".theme-toggle");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
+        const newTheme = currentTheme === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", newTheme);
+        localStorage.setItem("macro.theme", newTheme);
+      });
+    }
+  };
+
   if (page === "home") {
     renderHome();
+    bindThemeToggle();
   }
   if (page === "chapter") {
     renderChapter();
+    bindThemeToggle();
   }
   if (page === "topic") {
     renderTopic();
-  }
-  if (page === "slides") {
-    renderSlides();
+    bindThemeToggle();
   }
   if (page === "quiz") {
     renderQuiz();
+    bindThemeToggle();
   }
 });

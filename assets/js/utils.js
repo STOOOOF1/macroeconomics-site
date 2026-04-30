@@ -3,7 +3,7 @@ window.MacroUtils = (() => {
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
   const flattenTopics = () =>
-    window.COURSE_DATA.chapters.flatMap((chapter) =>
+    window.MacroStorage.getCourseData().chapters.flatMap((chapter) =>
       chapter.topics.map((topic, index) => ({
         ...topic,
         chapterId: chapter.id,
@@ -15,7 +15,7 @@ window.MacroUtils = (() => {
     );
 
   const getChapterById = (chapterId) =>
-    window.COURSE_DATA.chapters.find((chapter) => chapter.id === chapterId);
+    window.MacroStorage.getCourseData().chapters.find((chapter) => chapter.id === chapterId);
 
   const getTopicById = (topicId) => flattenTopics().find((topic) => topic.id === topicId);
 
@@ -46,28 +46,23 @@ window.MacroUtils = (() => {
     return { total, readCount, percent };
   };
 
-  /* Return base topics merged with custom topics from localStorage */
+  /* Return topics for chapter */
   const getMergedTopicsForChapter = (chapterId) => {
     const chapter = getChapterById(chapterId);
     if (!chapter) return [];
-    const customTopics = (window.MacroStorage.getCustomTopics() || [])
-      .filter((t) => t.chapterId === chapterId);
-    return [...chapter.topics, ...customTopics];
+    return chapter.topics || [];
   };
 
-  /* Return base quiz questions merged with custom questions from localStorage */
+  /* Return quiz questions from localStorage (which now includes base questions) */
   const getMergedQuizForChapter = (chapterId) => {
-    const baseItems = (window.QUIZZES || {})[chapterId] || [];
-    const customItems = (window.MacroStorage.getCustomQuizItems() || [])
+    return (window.MacroStorage.getCustomQuizItems() || [])
       .filter((q) => q.chapterId === chapterId);
-    return [...baseItems, ...customItems];
   };
 
   const percent = (value, total) => (total ? Math.round((value / total) * 100) : 0);
 
   const chapterPath = (chapter) => `${chapter.slug}/index.html`;
   const topicPath = (chapter, topic) => `${chapter.slug}/${topic.slug}.html`;
-  const slidesPath = (chapter) => `${chapter.slug}/slides.html`;
   const quizPath = (chapter) => `${chapter.slug}/quiz.html`;
 
   const escapeHtml = (value) =>
@@ -92,7 +87,6 @@ window.MacroUtils = (() => {
     link.click();
   };
 
-  const studentLabel = (student) => `${student?.name || "ضيف"}${student?.group ? ` — ${student.group}` : ""}`;
 
   return {
     $,
@@ -108,11 +102,9 @@ window.MacroUtils = (() => {
     percent,
     chapterPath,
     topicPath,
-    slidesPath,
     quizPath,
     escapeHtml,
     formatDate,
-    downloadJson,
-    studentLabel
+    downloadJson
   };
 })();
